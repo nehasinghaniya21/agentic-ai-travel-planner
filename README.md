@@ -293,15 +293,6 @@ Each agent uses a ReAct (Reasoning + Acting) loop with LangChain tools and runs 
 | `FLASK_DEBUG` | Debug mode | `True` |
 | `DATABASE_URL` | Database connection string | `sqlite:///trips.db` |
 
-### Performance Settings
-
-Edit `app.py` and `api.py` to adjust:
-- API timeout (default: 120 seconds)
-- Max planning steps (default: 10)
-- Batch sizes for parallel tool calls
-
----
-
 ## 🐛 Troubleshooting
 
 ### Port Already in Use
@@ -341,78 +332,6 @@ rm trips.db
 # Reinitialize
 python app.py
 ```
-
----
-
-## 🚢 Production Deployment
-
-### Using Gunicorn & Nginx
-
-```bash
-# Install Gunicorn
-pip install gunicorn
-
-# Run Flask with Gunicorn
-gunicorn -w 4 -b 0.0.0.0:5000 app:app
-```
-
-### Docker Support
-```dockerfile
-FROM python:3.10
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install -r requirements.txt
-COPY . .
-CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:5000", "app:app"]
-```
-
----
-
-## 📊 Performance Metrics
-
-- **Itinerary Generation**: 10-30 seconds (depending on API response times)
-- **Page Load**: < 2 seconds
-- **Export Generation**: < 5 seconds
-- **API Response**: < 2 seconds for trip retrieval
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! To contribute:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
----
-
-## 📝 License
-
-This project is licensed under the MIT License - see LICENSE file for details.
-
----
-
-## 🙏 Acknowledgments
-
-- **LangChain & LangGraph**: For powerful AI orchestration
-- **Groq**: For fast LLM inference
-- **FastAPI**: For modern Python web framework
-- **Flask**: For lightweight frontend framework
-- **Unsplash**: For beautiful beach imagery
-
----
-
-## 📧 Support
-
-For issues, feature requests, or questions:
-- Open an issue on GitHub
-- Check existing documentation
-- Review the debug panel in the app for detailed error information
-
----
 
 ## 🗺️ Roadmap
 
