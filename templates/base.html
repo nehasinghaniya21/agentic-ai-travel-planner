@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AI Travel Planner{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation Banner -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <span class="logo-icon">🌍</span>
+                <a href="/" class="logo-text">AI Travel Planner</a>
+            </div>
+            <div class="nav-links">
+                <a href="/" class="nav-link active">Plan Trip</a>
+                <a href="#past-trips" class="nav-link">Past Trips</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Banner -->
+    <div class="hero-banner">
+        <div class="hero-content">
+            <h1 class="hero-title">🌴 Discover Your Next Adventure</h1>
+            <p class="hero-subtitle">Let AI craft your perfect travel itinerary with personalized recommendations, real-time insights, and seamless planning</p>
+            <p class="hero-tagline">✈️ Explore • 🗺️ Plan • 🌍 Experience</p>
+        </div>
+        <div class="hero-background"></div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <p>&copy; 2024 AI Travel Planner. Powered by LangChain & LangGraph</p>
+            <p class="footer-api">Backend: <code>{{ api_url }}</code></p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

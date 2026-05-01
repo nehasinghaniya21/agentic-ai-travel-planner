@@ -1,0 +1,402 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <!-- Left Sidebar with Past Trips -->
+    <aside class="sidebar" id="past-trips">
+        <div class="sidebar-card">
+            <h2 class="sidebar-title">📜 Past Trips</h2>
+            <div id="past-trips-list" class="trips-list">
+                <p class="empty-message">No saved trips yet.</p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <section class="main-content">
+        <!-- Trip Planning Form -->
+        <div class="form-card">
+            <h2 class="form-title">✈️ Plan Your Next Adventure</h2>
+            <form id="trip-form" class="trip-form">
+                <div class="form-group">
+                    <label for="user_input">Trip Description *</label>
+                    <textarea 
+                        id="user_input"
+                        name="user_input"
+                        class="form-control"
+                        placeholder="Describe your ideal trip... (e.g., 'Family vacation to Europe in summer')"
+                        required
+                        rows="4">
+                    </textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="origin">Origin (optional)</label>
+                        <input 
+                            type="text"
+                            id="origin"
+                            name="origin"
+                            class="form-control"
+                            placeholder="e.g., New York"
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label for="destination">Destination (optional)</label>
+                        <input 
+                            type="text"
+                            id="destination"
+                            name="destination"
+                            class="form-control"
+                            placeholder="e.g., Paris"
+                        >
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="start_date">Start Date (optional)</label>
+                        <input 
+                            type="date"
+                            id="start_date"
+                            name="start_date"
+                            class="form-control"
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label for="end_date">End Date (optional)</label>
+                        <input 
+                            type="date"
+                            id="end_date"
+                            name="end_date"
+                            class="form-control"
+                        >
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="days">Duration (Days)</label>
+                        <input 
+                            type="number"
+                            id="days"
+                            name="days"
+                            class="form-control"
+                            placeholder="7"
+                            min="1"
+                            max="60"
+                            value="7"
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label for="budget">Budget (optional)</label>
+                        <input 
+                            type="text"
+                            id="budget"
+                            name="budget"
+                            class="form-control"
+                            placeholder="e.g., $5000, luxury, budget"
+                        >
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <span class="btn-text">Plan My Trip</span>
+                    <span class="btn-spinner" id="btn-spinner" style="display: none;">
+                        <svg class="spinner" viewBox="0 0 50 50">
+                            <circle cx="25" cy="25" r="20" fill="none" stroke-width="5"></circle>
+                        </svg>
+                    </span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Results Section -->
+        <div id="results-section" style="display: none;">
+            <div class="results-card">
+                <h2 class="results-title">🗺️ Your Itinerary</h2>
+
+                <!-- Error Messages -->
+                <div id="error-message" class="alert alert-error" style="display: none;"></div>
+
+                <!-- Pending Questions -->
+                <div id="pending-questions" class="alert alert-warning" style="display: none;">
+                    <h3>⚠️ Missing Details</h3>
+                    <p>Fill the fields above and click Plan Trip again to get more details.</p>
+                    <ul id="questions-list"></ul>
+                </div>
+
+                <!-- Itinerary Content -->
+                <div class="itinerary-content">
+                    <div id="itinerary-text" class="markdown-content"></div>
+                </div>
+
+                <!-- Export Options -->
+                <div class="export-section">
+                    <h3 class="export-title">📥 Export Your Itinerary</h3>
+                    <div class="export-buttons">
+                        <button class="btn btn-secondary" onclick="exportMarkdown()">
+                            📄 Download Markdown
+                        </button>
+                        <button class="btn btn-secondary" onclick="exportPDF()">
+                            📕 Download PDF
+                        </button>
+                        <button class="btn btn-secondary" onclick="exportICS()">
+                            📅 Download Calendar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Debug Info -->
+                <details class="debug-section">
+                    <summary>🔧 Debug Information</summary>
+                    <div class="debug-content">
+                        <h4>Raw State</h4>
+                        <pre id="raw-state"></pre>
+                        
+                        <h4>Tool Execution Trace</h4>
+                        <pre id="tool-trace"></pre>
+                    </div>
+                </details>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="empty-state-card">
+            <div class="empty-state-content">
+                <div class="empty-state-icon">🌴</div>
+                <h3>Ready to Plan Your Trip?</h3>
+                <p>Describe your dream vacation above and let our AI create the perfect itinerary for you.</p>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+    // Store current result for exports
+    let currentResult = null;
+
+    document.getElementById('trip-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const formData = {
+            user_input: document.getElementById('user_input').value,
+            origin: document.getElementById('origin').value,
+            destination: document.getElementById('destination').value,
+            start_date: document.getElementById('start_date').value,
+            end_date: document.getElementById('end_date').value,
+            days: document.getElementById('days').value,
+            budget: document.getElementById('budget').value,
+        };
+
+        // Show loading state
+        const btn = document.querySelector('.btn-primary');
+        const btnText = document.querySelector('.btn-text');
+        const spinner = document.getElementById('btn-spinner');
+        
+        btn.disabled = true;
+        btnText.style.display = 'none';
+        spinner.style.display = 'inline-block';
+
+        try {
+            const response = await fetch('/api/plan', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                showError(data.error || 'An error occurred while planning your trip.');
+                return;
+            }
+
+            currentResult = data.result;
+            displayResults(data.result);
+            loadPastTrips();
+        } catch (error) {
+            showError(`Network error: ${error.message}`);
+        } finally {
+            btn.disabled = false;
+            btnText.style.display = 'inline';
+            spinner.style.display = 'none';
+        }
+    });
+
+    function displayResults(result) {
+        const resultsSection = document.getElementById('results-section');
+        const emptyState = document.getElementById('empty-state');
+        const errorDiv = document.getElementById('error-message');
+        const pendingDiv = document.getElementById('pending-questions');
+        const itineraryDiv = document.getElementById('itinerary-text');
+        const rawStateDiv = document.getElementById('raw-state');
+        const toolTraceDiv = document.getElementById('tool-trace');
+
+        // Hide empty state, show results
+        emptyState.style.display = 'none';
+        resultsSection.style.display = 'block';
+
+        // Clear previous errors
+        errorDiv.style.display = 'none';
+        pendingDiv.style.display = 'none';
+
+        // Show errors if any
+        const errors = result.get ? result.get('errors') : result.errors;
+        if (errors && errors.length > 0) {
+            errorDiv.innerHTML = '<h3>❌ Errors</h3>' + errors.map(e => `<p>• ${e}</p>`).join('');
+            errorDiv.style.display = 'block';
+        }
+
+        // Show pending questions if any
+        const pending = result.get ? result.get('pending_questions') : result.pending_questions;
+        if (pending && pending.length > 0) {
+            const list = document.getElementById('questions-list');
+            list.innerHTML = pending.map(q => `<li>${q}</li>`).join('');
+            pendingDiv.style.display = 'block';
+        }
+
+        // Display itinerary
+        const itinerary = result.get ? result.get('itinerary') : result.itinerary;
+        itineraryDiv.innerHTML = markdownToHtml(itinerary || 'No itinerary generated');
+
+        // Display debug info
+        rawStateDiv.textContent = JSON.stringify(result, null, 2);
+        const toolEvents = result.get ? result.get('tool_events') : result.tool_events;
+        toolTraceDiv.textContent = JSON.stringify(toolEvents || [], null, 2);
+
+        // Smooth scroll to results
+        setTimeout(() => {
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
+    }
+
+    function showError(message) {
+        const errorDiv = document.getElementById('error-message');
+        errorDiv.innerHTML = `<h3>❌ Error</h3><p>${message}</p>`;
+        errorDiv.style.display = 'block';
+        
+        const resultsSection = document.getElementById('results-section');
+        const emptyState = document.getElementById('empty-state');
+        emptyState.style.display = 'none';
+        resultsSection.style.display = 'block';
+    }
+
+    function markdownToHtml(markdown) {
+        // Simple markdown to HTML conversion
+        let html = markdown
+            .replace(/^### (.*?)$/gm, '<h3>$1</h3>')
+            .replace(/^## (.*?)$/gm, '<h2>$1</h2>')
+            .replace(/^# (.*?)$/gm, '<h1>$1</h1>')
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/__(.*?)__/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/_(.*?)_/g, '<em>$1</em>')
+            .replace(/\n\n/g, '</p><p>')
+            .replace(/\n/g, '<br>');
+        
+        return '<p>' + html + '</p>';
+    }
+
+    async function exportMarkdown() {
+        if (!currentResult) return;
+        
+        const itinerary = currentResult.get ? currentResult.get('itinerary') : currentResult.itinerary;
+        const response = await fetch('/export/markdown', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ itinerary })
+        });
+        
+        const blob = await response.blob();
+        downloadBlob(blob, 'itinerary.md');
+    }
+
+    async function exportPDF() {
+        if (!currentResult) return;
+        
+        const itinerary = currentResult.get ? currentResult.get('itinerary') : currentResult.itinerary;
+        const response = await fetch('/export/pdf', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ itinerary })
+        });
+        
+        const blob = await response.blob();
+        downloadBlob(blob, 'itinerary.pdf');
+    }
+
+    async function exportICS() {
+        if (!currentResult) return;
+        
+        const origin = currentResult.get ? currentResult.get('origin') : currentResult.origin;
+        const destination = currentResult.get ? currentResult.get('destination') : currentResult.destination;
+        const start_date = currentResult.get ? currentResult.get('start_date') : currentResult.start_date;
+        const days = currentResult.get ? currentResult.get('days') : currentResult.days;
+        const itinerary = currentResult.get ? currentResult.get('itinerary') : currentResult.itinerary;
+        
+        const response = await fetch('/export/ics', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ origin, destination, start_date, days, itinerary })
+        });
+        
+        const blob = await response.blob();
+        downloadBlob(blob, 'itinerary.ics');
+    }
+
+    function downloadBlob(blob, filename) {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+    }
+
+    async function loadPastTrips() {
+        try {
+            const response = await fetch('/api/trips');
+            const data = await response.json();
+            
+            const tripsList = document.getElementById('past-trips-list');
+            
+            if (data.trips.length === 0) {
+                tripsList.innerHTML = '<p class="empty-message">No saved trips yet.</p>';
+                return;
+            }
+            
+            tripsList.innerHTML = data.trips.map(trip => `
+                <button class="trip-item" onclick="loadTrip(${trip.id})">
+                    <span class="trip-title">${trip.title}</span>
+                    <span class="trip-query">${trip.query || 'No description'}</span>
+                </button>
+            `).join('');
+        } catch (error) {
+            console.error('Error loading past trips:', error);
+        }
+    }
+
+    async function loadTrip(tripId) {
+        try {
+            const response = await fetch(`/api/trip/${tripId}`);
+            const trip = await response.json();
+            
+            if (response.ok) {
+                currentResult = trip;
+                displayResults(trip);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        } catch (error) {
+            console.error('Error loading trip:', error);
+        }
+    }
+
+    // Load past trips on page load
+    loadPastTrips();
+</script>
+{% endblock %}
